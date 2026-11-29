@@ -160,4 +160,21 @@ public:
     int linkCount() const {
         return relations.edgeCount();
     }
+
+    // Read-only getters for DSA Visualizer
+    AVLNode* getAvlRoot() {
+        return documents.getRoot();
+    }
+
+    BSTNode* getBstRoot() {
+        return titles.getRoot();
+    }
+
+    const HashTable& getHashTable() const {
+        return keywordIndex;
+    }
+
+    const LinkedList<int>& getAllIds() const {
+        return allIds;
+    }
 };

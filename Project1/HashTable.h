@@ -61,6 +61,14 @@ public:
         return wordCount;
     }
 
+    int getTableSize() const {
+        return tableSize;
+    }
+
+    const LinkedList<WordEntry>& getBucket(int index) const {
+        return buckets[index];
+    }
+
     // Returns the IDs of the documents that contain word,
     // or nullptr if the word is not in the index
     const LinkedList<int>* searchWord(const std::string& word) {
