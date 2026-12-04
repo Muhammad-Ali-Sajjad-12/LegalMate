@@ -15,6 +15,8 @@
 #include <QTextEdit>
 #include <QComboBox>
 #include <QMessageBox>
+#include <QDialog>
+#include <QPixmap>
 #include <QFrame>
 #include <QScrollArea>
 #include <QProgressBar>
@@ -135,6 +137,61 @@ private:
                 return candidates[i];
         }
         return "documents.csv";
+    }
+
+    QString findAssetPath(const QString& fileName)
+    {
+        QString exeDir = QCoreApplication::applicationDirPath();
+        QStringList candidates = {
+            exeDir + "/assets/" + fileName,
+            "assets/" + fileName,
+            exeDir + "/../assets/" + fileName,
+            exeDir + "/../../assets/" + fileName
+        };
+        for (int i = 0; i < candidates.size(); i++)
+        {
+            if (QFileInfo::exists(candidates[i]))
+                return candidates[i];
+        }
+        return "";
+    }
+
+    void showImagePopup(const QString& title, const QString& imageFile, const QString& subtitle)
+    {
+        QDialog dlg(this);
+        dlg.setWindowTitle(title);
+        dlg.setFixedSize(380, 440);
+        dlg.setStyleSheet("QDialog { background-color: #0b1120; } QLabel { color: #e2e8f0; }");
+
+        QVBoxLayout* lay = new QVBoxLayout(&dlg);
+        lay->setContentsMargins(20, 20, 20, 20);
+        lay->setSpacing(12);
+        lay->setAlignment(Qt::AlignCenter);
+
+        QString imgPath = findAssetPath(imageFile);
+        QLabel* imgLabel = new QLabel();
+        imgLabel->setAlignment(Qt::AlignCenter);
+        if (!imgPath.isEmpty())
+        {
+            QPixmap pix(imgPath);
+            imgLabel->setPixmap(pix.scaled(310, 310, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+        lay->addWidget(imgLabel);
+
+        QLabel* msgLabel = new QLabel(subtitle);
+        msgLabel->setWordWrap(true);
+        msgLabel->setAlignment(Qt::AlignCenter);
+        msgLabel->setStyleSheet("font-size: 13px; font-weight: 600; color: #cbd5e1;");
+        lay->addWidget(msgLabel);
+
+        QPushButton* okBtn = new QPushButton("OK");
+        okBtn->setCursor(Qt::PointingHandCursor);
+        okBtn->setFixedWidth(120);
+        okBtn->setStyleSheet("QPushButton { background-color: #2563eb; color: #ffffff; border: none; border-radius: 6px; padding: 8px 18px; font-weight: 700; font-size: 13px; } QPushButton:hover { background-color: #1d4ed8; }");
+        connect(okBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+        lay->addWidget(okBtn, 0, Qt::AlignCenter);
+
+        dlg.exec();
     }
 
     QString formatDocId(int id)
@@ -455,6 +512,25 @@ private:
         searchStatusLabel->setText(QString("%1 documents found in %2 ms · Ranked by Hash Table (+3 tag / +1 text)")
             .arg(results.size())
             .arg(QString::number(ms, 'f', 2)));
+
+        if (results.isEmpty())
+        {
+            QFrame* emptyCard = new QFrame();
+            emptyCard->setObjectName("panelCard");
+            QVBoxLayout* emptyL = new QVBoxLayout(emptyCard);
+            emptyL->setContentsMargins(24, 32, 24, 32);
+            QLabel* emptyTitle = new QLabel(QString("No matching documents found for \"%1\"").arg(trimmed));
+            emptyTitle->setAlignment(Qt::AlignCenter);
+            emptyTitle->setStyleSheet("font-size: 15px; font-weight: 700;");
+            QLabel* emptySub = new QLabel("Try another legal keyword like 'tenant', 'contract', 'bail', 'refund', or 'custody'.");
+            emptySub->setAlignment(Qt::AlignCenter);
+            emptySub->setStyleSheet("font-size: 12px; color: #64748b;");
+            emptyL->addWidget(emptyTitle);
+            emptyL->addWidget(emptySub);
+            searchCardsLayout->addWidget(emptyCard);
+            searchCardsLayout->addStretch();
+            return;
+        }
 
         QStringList queryTerms = trimmed.split(' ', Qt::SkipEmptyParts);
         int maxScore = 1;
@@ -953,9 +1029,12 @@ public:
                 QMessageBox::Yes | QMessageBox::No);
             if (reply == QMessageBox::Yes)
             {
-                app->deleteDocument(currentDocId);
+                int deletedId = currentDocId;
+                app->deleteDocument(deletedId);
                 app->saveData();
                 refreshAllViews();
+                showImagePopup("Document Deleted", "sir_deleted.jpg",
+                    QString("Removed %1 from AVL, BST, Hash Table, Categories & Graph!").arg(formatDocId(deletedId)));
                 stack->setCurrentIndex(0);
                 setActiveNav(0);
             }
@@ -1092,6 +1171,12 @@ public:
                 return;
             }
 
+            // Keep CSV safe: prevent '|' and newlines inside fields
+            title.replace('|', '-');
+            cat.replace('|', '-');
+            tagsRaw.replace('|', ';');
+            text.replace('|', '-').replace('\n', ' ').replace('\r', ' ');
+
             FileManager fm;
             std::vector<std::string> tags = fm.split_tags(tagsRaw.toStdString());
             Document newDoc(id, formatDocId(id).toStdString(), title.toStdString(), cat.toStdString(), tags, text.toStdString());
@@ -1104,7 +1189,8 @@ public:
                 addTitleInput->clear();
                 addTagsInput->clear();
                 addTextInput->clear();
-                QMessageBox::information(this, "Success", QString("Added %1 and updated all 5 data structures!").arg(formatDocId(id)));
+                showImagePopup("Document Added", "sir_added.jpg",
+                    QString("Added %1 and updated all 5 data structures!").arg(formatDocId(id)));
                 openDocumentViewer(id, 0);
             }
         });

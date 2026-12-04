@@ -26,4 +26,7 @@ add_custom_command(TARGET LegalMateQt POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/../Project1/documents.csv"
         "$<TARGET_FILE_DIR:LegalMateQt>/documents.csv"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:LegalMateQt>/assets"
 )
