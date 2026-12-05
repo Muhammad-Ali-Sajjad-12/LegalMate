@@ -90,7 +90,7 @@ C++17, Qt 6, CMake, VS Code, Git and GitHub.
 ## Team
 
 - Muhammad Ali Sajjad
-- Ahmad
+- Muhammad Ahmad Raza
 
 ## Future Scope
 
